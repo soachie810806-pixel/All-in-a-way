@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="萬事通" />
+  <title>萬事通 — 一站掌握全網最新資訊</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="compass" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold tracking-tight text-slate-900 truncate">萬事通</h1>
+          <p id="last-updated" class="text-[11px] text-slate-500 truncate">準備就緒</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-refresh" type="button" title="立即更新全部最新分類"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="refresh-icon"></i>
+          <span class="hidden sm:inline">更新</span>
+        </button>
+        <button id="btn-settings" type="button" title="設定"
+          class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Single-line Tab Navigation -->
+    <nav class="max-w-3xl mx-auto px-4 flex items-center gap-1 border-t border-slate-100">
+      <button type="button" data-tab="feed" class="tab-btn flex-1 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+        <i data-lucide="newspaper" class="w-4 h-4"></i>
+        <span>最新消息</span>
+      </button>
+      <button type="button" data-tab="ask" class="tab-btn flex-1 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>AI 萬事通</span>
+      </button>
+      <button type="button" data-tab="saved" class="tab-btn flex-1 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+        <i data-lucide="bookmark" class="w-4 h-4"></i>
+        <span>收藏 (<span id="saved-count">0</span>)</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-4 pb-16">
+
+    <!-- TAB 1: LIVE NEWS FEED -->
+    <section id="panel-feed" class="space-y-3">
+      <!-- Instant Search Bar -->
+      <form id="search-form" class="flex gap-2">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="search-input" type="search" placeholder="輸入任何關鍵字即時搜尋（如：67、買一送一、宜蘭、GTA）"
+            class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+        </div>
+        <button type="submit"
+          class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition shrink-0 cursor-pointer">
+          搜尋
+        </button>
+      </form>
+
+      <!-- Fixed Order Topic Chips -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="topic-bar"></div>
+
+      <!-- Quick Location / Platform Sub-filter Chips -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="subfilter-bar"></div>
+
+      <!-- Feed Status / Error Banner -->
+      <div id="feed-status" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 flex items-center justify-between gap-2">
+        <span id="feed-status-text"></span>
+        <button id="btn-retry-feed" type="button" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 font-medium shrink-0 cursor-pointer">重試</button>
+      </div>
+
+      <!-- News Cards Container -->
+      <div id="news-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 2: AI ASK (GEMINI + GOOGLE SEARCH) -->
+    <section id="panel-ask" class="hidden space-y-4">
+      <div id="ai-key-banner" class="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2 text-blue-900 font-semibold text-sm">
+            <i data-lucide="key-round" class="w-4 h-4 text-blue-600"></i>
+            <span>連結 Gemini 聯網搜尋，不用逛各平台一次看完</span>
+          </div>
+          <button id="btn-open-key-modal" type="button"
+            class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium shrink-0 cursor-pointer">
+            設定 API Key
+          </button>
+        </div>
+        <p class="text-xs text-blue-800/80 leading-relaxed">
+          填入 Google AI Studio 免費 Gemini API Key 後，即可直接在這裡一鍵彙整新開店推薦、購物折扣、旅遊地點、遊戲與熱門歌曲，並附上來源連結。
+        </p>
+      </div>
+
+      <!-- Quick Prompt Chips -->
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" class="quick-ask-btn px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-blue-400 text-xs text-slate-700 transition cursor-pointer" data-q="請搜尋近半年（180天內）Threads、IG、Dcard、PTT與各大媒體最新分享，直接整理成不用跳出去查的一站式懶人包，每類3項並附連結：1.【新店推薦】（店名＋地點＋網友推薦亮點）、2.【折扣懶人包】（平台或店家＋優惠內容＋期限）、3.【旅遊地點】（地點＋縣市國家＋亮點）、4.【遊戲】（遊戲名＋平台＋最新重點）、5.【音樂】（歌名／歌手＋榜單或爆紅原因）。">一鍵整理五大懶人包</button>
+        <button type="button" class="quick-ask-btn px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-blue-400 text-xs text-slate-700 transition cursor-pointer" data-q="近半年台灣有哪些新開幕餐廳、咖啡廳或快閃店獲得網友推薦？請寫出「店名＋縣市商圈＋網友推薦亮點＋來源連結」。">新店網友推薦</button>
+        <button type="button" class="quick-ask-btn px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-blue-400 text-xs text-slate-700 transition cursor-pointer" data-q="目前蝦皮、momo、PChome、酷澎、7-11、全家、好市多與熱門餐飲有哪些最新折扣或買一送一活動？請直接列出「平台／店家＋優惠內容＋期限」。">各大平台折扣懶人包</button>
+        <button type="button" class="quick-ask-btn px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-blue-400 text-xs text-slate-700 transition cursor-pointer" data-q="近半年有哪些爆紅旅遊新景點、展覽花季優惠，以及熱門遊戲與流行歌曲排行？請條列重點並附來源。">旅遊遊戲與音樂</button>
+      </div>
+
+      <!-- AI Query Form -->
+      <form id="ask-form" class="space-y-2">
+        <textarea id="ask-input" rows="3" placeholder="想一次看什麼？例如：「幫我整理這週雙北新開幕咖啡廳與超商買一送一活動」"
+          class="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 resize-none"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] text-slate-400">使用 Gemini 3.5 Flash-Lite + Google 搜尋即時彙整</span>
+          <button id="btn-ask-submit" type="submit"
+            class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium rounded-xl transition cursor-pointer whitespace-nowrap shrink-0">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>立即查詢</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- AI Answer Box -->
+      <div id="ask-result" class="hidden rounded-2xl bg-white border border-slate-200 p-4 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-blue-600 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 萬事通即時懶人包
+          </span>
+          <button id="btn-copy-answer" type="button" class="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製
+          </button>
+        </div>
+        <div id="ask-answer-body" class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap"></div>
+        <div id="ask-sources" class="hidden pt-3 border-t border-slate-100 space-y-1.5">
+          <p class="text-[11px] font-semibold text-slate-500">資料來源</p>
+          <div id="ask-sources-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SAVED BOOKMARKS -->
+    <section id="panel-saved" class="hidden space-y-3">
+      <div id="saved-list" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">萬事通設定</h2>
+        <button id="btn-close-settings" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="setting-daily-time" class="block text-xs font-semibold text-slate-700 mb-1">每天自動更新時間（跨天打開也會自動更新）</label>
+          <input id="setting-daily-time" type="time" value="08:00"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+          <p id="setting-last-date-info" class="text-[11px] text-slate-500 mt-1">上次更新日期：尚未紀錄</p>
+        </div>
+
+        <div>
+          <label for="setting-refresh" class="block text-xs font-semibold text-slate-700 mb-1">額外定時更新頻率</label>
+          <select id="setting-refresh" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+            <option value="0">僅每日自動更新 + 手動</option>
+            <option value="5">每 5 分鐘</option>
+            <option value="15">每 15 分鐘</option>
+            <option value="30">每 30 分鐘</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="setting-api-key" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key（用於 AI 萬事通聯網問答）</label>
+          <div class="flex gap-2">
+            <input id="setting-api-key" type="password" placeholder="貼上 AIzaSy... 金鑰"
+              class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+            <button id="btn-test-api-key" type="button"
+              class="shrink-0 px-3 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-medium rounded-xl transition cursor-pointer">
+              測試連線
+            </button>
+          </div>
+          <p id="api-key-test-status" class="hidden text-[11px] mt-1.5 leading-relaxed"></p>
+          <p class="text-[11px] text-slate-500 mt-1">
+            僅儲存於本機瀏覽器。可至 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-blue-600 underline">Google AI Studio</a> 免費取得。
+          </p>
+        </div>
+
+        <div>
+          <label for="setting-new-topic" class="block text-xs font-semibold text-slate-700 mb-1">新增自訂追蹤主題</label>
+          <div class="flex gap-2">
+            <input id="setting-new-topic" type="text" placeholder="例如：宜蘭美食、Switch新遊戲"
+              class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+            <button id="btn-add-topic" type="button" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-xl cursor-pointer">新增</button>
+          </div>
+          <div id="custom-topics-list" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end gap-2">
+        <button id="btn-save-settings" type="button" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition cursor-pointer">
+          儲存設定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium shadow-lg"></div>
+
+  <script>
+    (function () {
+      const DEFAULT_TOPICS = [
+        { id: 'memes', label: '熱門網路梗', query: 'Threads OR Instagram OR TikTok OR Dcard OR PTT OR 流行語 OR 迷因 OR 網路梗' },
+        { id: 'trending', label: '熱門話題', query: 'Threads OR Facebook OR Dcard OR PTT OR YouTube OR 熱門話題 OR 網友熱議 OR 爆紅' },
+        { id: 'songs', label: '熱門歌曲', query: 'YouTube OR Spotify OR KKBOX OR TikTok OR 新歌 OR 熱門歌曲 OR 演唱會' },
+        { id: 'newshops', label: '新店推薦', query: '新開幕 OR 新店 OR 網友推薦 OR 排隊美食 OR 快閃店 OR 新咖啡廳' },
+        { id: 'deals', label: '折扣懶人包', query: '蝦皮 OR momo OR PChome OR 酷澎 OR 7-11 OR 全家 OR 好市多 OR 買一送一 OR 折扣優惠' },
+        { id: 'travel', label: '旅遊地點', query: '台灣旅遊 OR 新景點 OR 住宿優惠 OR 機票 OR 日本旅遊 OR 自由行' },
+        { id: 'games', label: '遊戲', query: '遊戲 OR 手遊 OR Steam OR Switch OR PS5 OR 電競 OR TGA' },
+        { id: 'all', label: '全部消息', query: '' }
+      ];
+
+      const SUB_FILTERS = [
+        { id: 'all', label: '全部地區/平台', terms: [] },
+        { id: 'tp', label: '雙北', terms: ['台北', '新北', '雙北', '西門', '信義', '東區', '板橋', '淡水', '華山'] },
+        { id: 'yl', label: '宜蘭', terms: ['宜蘭', '羅東', '礁溪', '頭城', '蘇澳'] },
+        { id: 'tc', label: '台中', terms: ['台中', '逢甲', '一中', '草悟道', '水湳'] },
+        { id: 'kh', label: '高雄', terms: ['高雄', '駁二', '亞灣', '左營', '巨蛋'] },
+        { id: 'jp', label: '日本', terms: ['日本', '東京', '大阪', '京都', '九州', '沖繩', '北海道'] },
+        { id: 'ecom', label: '網購', terms: ['蝦皮', 'momo', 'pchome', '酷澎', 'coupang', 'yahoo', '博客來', '網購'] },
+        { id: 'cvs', label: '超商量販', terms: ['7-11', '全家', '萊爾富', 'ok超商', '全聯', '好市多', 'costco', '超商'] }
+      ];
+
+      const SPECIFIC_CATS = ['memes', 'trending', 'songs', 'newshops', 'deals', 'travel', 'games'];
+      const SOCIAL_SWEEP_QUERY = 'Threads OR Instagram OR TikTok OR Dcard OR PTT OR Facebook OR YouTube OR X';
+
+      const CLASSIFY_RULES = {
+        memes: ['流行語', '迷因', '梗', 'Threads', '脆友', '黑話', '諧音', '網紅', '口頭禪', '什麼意思', 'TikTok', '抖音', 'Dcard', 'PTT', '鄉民', 'IG', 'Instagram', '熱搜'],
+        trending: ['熱議', '話題', '爆紅', '網友', '社群', 'Threads', 'Dcard', 'PTT', 'Facebook', '臉書', 'IG', 'Instagram', 'TikTok', 'YouTube', 'X', '推特', '熱搜', '焦點', '頭條', '討論', '大獎', '賽程', '早報'],
+        songs: ['歌', '曲', '專輯', '歌手', '樂團', 'MV', 'KKBOX', 'Spotify', 'Apple Music', 'YouTube Music', '演唱會', '開唱', '巡演', '金曲', '音樂', '原聲帶', '翻唱', 'Billboard', '發片', '神曲'],
+        newshops: ['新開幕', '新店', '試營運', '快閃店', '首店', '插旗', '網友推薦', '排隊', '咖啡廳', '餐廳', '小吃', '甜點', '手搖', '火鍋', '拉麵', '燒肉', '必吃', '米其林', '美食'],
+        deals: ['蝦皮', 'momo', 'PChome', '酷澎', 'Coupang', 'Yahoo購物', '博客來', '全聯', '7-11', '全家', '好市多', 'Costco', '優惠', '折扣', '買一送一', '雙12', '免運', '特價', '折價券', '點數', '回饋', '開搶', '省錢', '半價'],
+        travel: ['旅遊', '景點', '住宿', '飯店', '民宿', '機票', '出國', '一日遊', '露營', '溫泉', '高鐵', '台鐵', '觀光', '旅展', '日本', '韓國', '自由行', '九州', '阿里山', '展覽', '花季'],
+        games: ['遊戲', '手遊', 'Steam', 'Switch', 'PS5', 'Xbox', '電競', 'TGA', 'GTA', '原神', '鳴潮', '寶可夢', '薩爾達', '任天堂', '電玩', 'GAMFORCE', '惡靈古堡', '改版']
+      };
+
+      const EXCLUDE_RULES = {
+        memes: ['股價', '台股', '房價', '法說會', '財報', '車禍', '地震'],
+        trending: [],
+        songs: ['美食', '餐廳', '小吃', '股價', '台股', '房價', '選舉', '立法院', '車禍', '地震', '颱風', '彩券', '發票', '職缺', '徵才'],
+        newshops: ['股價', '台股', '選舉', '立法院', '車禍', '地震'],
+        deals: ['股價', '台股', '選舉', '立法院', '車禍', '地震'],
+        travel: ['股價', '台股', '選舉', '車禍', '地震', '命案'],
+        games: ['股價', '台股', '選舉', '房價', '車禍']
+      };
+
+      const HALF_YEAR_MS = 180 * 24 * 60 * 60 * 1000;
+
+      const SEED_FALLBACK = {
+        memes: [
+          { id: 'seed_m1', title: 'Google2026熱搜流行語「67」奪冠、蔡英文留言「YBSG」也上榜', source: '自由財經', link: 'https://ec.ltn.com.tw/article/breakingnews/5668168', pubDate: '2026-12-09T19:47:00+08:00', snippet: 'YBSG源自日文「やばすぎ」，意指太誇張、太扯了，因Threads留言引發大量網友查詢。' },
+          { id: 'seed_m2', title: '67是什麼意思？Google公布2026熱搜榜YBSG、尬電、FOMO一次看懂', source: 'NOWnews 今日新聞', link: 'https://www.nownews.com/news/6899403', pubDate: '2026-12-09T13:16:00+08:00', snippet: 'Google公布2026台灣「意思」熱搜排行，網路迷因「67」奪冠，尬電、YBSG、Taco、FOMO擠進前段班。' }
+        ],
+        trending: [
+          { id: 'seed_t1', title: '散戶蓋牌、聰明錢卻越跌越買！009826破發反吸金破億單日淨申購萬張', source: '聯合新聞網', link: 'https://udn.com/news/story/123006/9931122', pubDate: '2026-12-10T08:31:00+08:00', snippet: '貝萊德世界股票（009826）單日淨申購逾萬張、規模衝上94.68億元。' },
+          { id: 'seed_t2', title: 'TGA 2026遊戲大獎登場！GTA 6角逐8獎直播時間、投票方式一次看', source: 'NOWnews 今日新聞', link: 'https://www.nownews.com/news/6899521', pubDate: '2026-12-10T06:00:00+08:00', snippet: 'The Game Awards 將於台灣時間12月11日上午8:30直播，《GTA 6》以8項提名領跑。' },
+          { id: 'seed_t3', title: '2026羽球年終賽12/10賽程》周天成12：50挑戰法漢 三組人馬出賽', source: 'NOWnews 今日新聞', link: 'https://www.nownews.com/news/6899568', pubDate: '2026-12-10T06:30:00+08:00', snippet: 'BWF世界羽聯年終總決賽今天開打，周天成與台灣三組好手出賽爭奪積分與獎金。' }
+        ],
+        songs: [
+          { id: 'seed_s1', title: '日搖滾天團FLOW台灣跨年首秀在高雄與TRASH攜手打造跨國合作彩蛋', source: '台灣好新聞', link: 'https://www.taiwanhot.net/news/1156651/%E6%97%A5%E6%90%96%E6%BB%BE%E5%A4%A9%E5%9C%98FLOW%E5%8F%B0%E7%81%A3%E8%B7%A8%E5%B9%B4%E9%A6%96%E7%A7%80%E5%9C%A8%E9%AB%98%E9%9B%84+%E8%88%87TRASH%E6%94%9C%E6%89%8B%E6%89%93%E9%80%A0%E8%B7%A8%E5%9C%8B%E5%90%88%E4%BD%9C%E5%BD%A9%E8%9B%8B', pubDate: '2026-12-10T07:00:00+08:00', snippet: '2027雄嗨趴高雄跨年晚會宣布FLOW與金曲樂團TRASH同台合作演出。' },
+          { id: 'seed_s2', title: '新北耶誕城演唱會周末登場！19組卡司連唱2天盧廣仲、玖壹壹壓軸', source: 'ETtoday 旅遊雲', link: 'https://travel.ettoday.net/article/3285957.htm', pubDate: '2026-12-09T20:00:00+08:00', snippet: '新北耶誕城巨星耶誕演唱會本週末登場，19組卡司連唱兩天。' },
+          { id: 'seed_s3', title: 'Google 2026台灣熱搜總榜出爐！歌詞榜《甲乙丙丁》奪冠、鄧紫棋登演唱會榜首', source: '自由財經', link: 'https://ec.ltn.com.tw/article/breakingnews/5667561', pubDate: '2026-12-09T12:48:00+08:00', snippet: '歌詞搜尋榜前3名為《甲乙丙丁》、《幸福在歌唱》、《再見的時候》；演唱會榜鄧紫棋奪冠。' }
+        ],
+        newshops: [
+          { id: 'seed_n1', title: '威秀娛樂新局》從台北西門町到台中水湳逆勢擴張！網友熱議新據點與美食小吃攻略', source: '民報', link: 'https://www.peoplenews.tw/articles/economic-news/72618', pubDate: '2026-12-10T07:00:00+08:00', snippet: '從台北西門町到台中水湳展店擴張，搭配周邊必吃美食與夜市小吃成為熱搜。' },
+          { id: 'seed_n2', title: '台灣搜尋排行榜出爐！必吃美食「花蓮」、清溝夜市與臨江街夜市、萬波草莓飲品登熱議', source: '卡優新聞', link: 'https://news.pchome.com.tw/living/cardu/20261210/index-17968419014740941009.html', pubDate: '2026-12-10T07:00:00+08:00', snippet: 'Google公布台灣必吃美食與夜市推薦，花蓮、宜蘭清溝夜市、台北臨江街夜市與台中精誠夜市最受歡迎。' }
+        ],
+        deals: [
+          { id: 'seed_d1', title: 'Google AI Plus 學生首年免費月底截止，12月最新平台與軟體優惠懶人包', source: '台灣新聞雲', link: 'https://886.news/archives/376636', pubDate: '2026-12-05T12:00:00+08:00', snippet: '具備.edu.tw信箱或學生驗證可領取首年免費方案（原價165元/月），優惠至12月31日截止。' },
+          { id: 'seed_d2', title: 'KKBOX REWIND 2026 年度回顧分享任務抽大阪雙人機票與環球影城門票', source: 'DailyView 網路溫度計', link: 'https://dailyview.tw/popular/detail/34260', pubDate: '2026-12-04T10:00:00+08:00', snippet: '活動開放至2027年1月6日，完成指定分享任務即可參加免費機票抽獎優惠。' }
+        ],
+        travel: [
+          { id: 'seed_tr1', title: '九龍城寨沉浸光影展免費看！熊本地震後日本九州3縣擬推台灣旅客優惠', source: 'ETtoday 旅遊雲', link: 'https://travel.ettoday.net/article/3285957.htm', pubDate: '2026-12-10T08:50:00+08:00', snippet: '九龍城寨光影展與莫內《睡蓮》展覽登場；日本九州3縣擬推優惠吸客，國內一日遊以阿里山、台中居前。' }
+        ],
+        games: [
+          { id: 'seed_g1', title: 'TGA 2026遊戲大獎登場！GTA 6角逐8獎直播時間、鳴潮進玩家之聲5強', source: 'NOWnews 今日新聞', link: 'https://www.nownews.com/news/6899521', pubDate: '2026-12-10T06:00:00+08:00', snippet: 'The Game Awards 將於12月11日上午8:30直播，《GTA 6》、《惡靈古堡9》、《薩爾達時之笛》重製版角逐大獎。' },
+          { id: 'seed_g2', title: 'GAMFORCE 2026 電競嘉年華12/10至13日台北華山開展 憑票換限定小禮品', source: 'KKTIX', link: 'https://gamforce.kktix.cc/events/gamforce2026', pubDate: '2026-12-10T08:00:00+08:00', snippet: '憑KKTIX電子票券現場可兌換巡禮抽獎參觀證與2026限定小禮品。' }
+        ]
+      };
+
+      const STORAGE_KEYS = {
+        API_KEY: 'wst_gemini_key',
+        REFRESH: 'wst_refresh_min',
+        DAILY_TIME: 'wst_daily_time',
+        FEED_CACHE: 'wst_feed_cache_v11',
+        CUSTOM_TOPICS: 'wst_custom_topics',
+        SAVED: 'wst_saved_items'
+      };
+
+      const state = {
+        activeTab: 'feed',
+        activeTopicId: 'memes',
+        activeSubFilter: 'all',
+        customQuery: '',
+        articles: [],
+        cache: { date: '', updatedAt: 0, byTopic: {} },
+        saved: [],
+        customTopics: [],
+        apiKey: '',
+        refreshMin: 0,
+        dailyTime: '08:00',
+        refreshTimer: null,
+        dailyCheckTimer: null,
+        loadingFeed: false
+      };
+
+      function safeGet(key, fallback) {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? JSON.parse(val) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      function getTodayDateStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function getTodayScheduledTs(timeStr) {
+        const parts = String(timeStr || '08:00').split(':');
+        const h = Number(parts[0]) || 8;
+        const min = Number(parts[1]) || 0;
+        const d = new Date();
+        d.setHours(h, min, 0, 0);
+        return d.getTime();
+      }
+
+      function shouldDailyAutoUpdate() {
+        const today = getTodayDateStr();
+        if (!state.cache || state.cache.date !== today) return true;
+        const scheduledTs = getTodayScheduledTs(state.dailyTime);
+        const now = Date.now();
+        if (now >= scheduledTs && (state.cache.updatedAt || 0) < scheduledTs) {
+          return true;
+        }
+        return false;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function stripHtml(html) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html || '';
+        return (tmp.textContent || tmp.innerText || '').trim();
+      }
+
+      function formatRelTime(dateStr) {
+        if (!dateStr) return '';
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return '';
+        const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
+        if (diffMin < 1) return '剛剛';
+        if (diffMin < 60) return diffMin + ' 分鐘前';
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return diffHr + ' 小時前';
+        return (d.getMonth() + 1) + '/' + d.getDate();
+      }
+
+      function getAllTopics() {
+        return [...DEFAULT_TOPICS, ...state.customTopics];
+      }
+
+      function buildRssUrl(query) {
+        if (!query) {
+          return 'https://news.google.com/rss?hl=zh-TW&gl=TW&ceid=TW:zh-Hant';
+        }
+        return 'https://news.google.com/rss/search?q=' + encodeURIComponent(query + ' when:180d') + '&hl=zh-TW&gl=TW&ceid=TW:zh-Hant';
+      }
+
+      function filterRecentAndSort(items) {
+        const cutoff = Date.now() - HALF_YEAR_MS;
+        return items
+          .filter(item => {
+            if (!item.pubDate) return true;
+            const t = new Date(item.pubDate).getTime();
+            return isNaN(t) ? true : t >= cutoff;
+          })
+          .sort((a, b) => {
+            const ta = new Date(a.pubDate || 0).getTime() || 0;
+            const tb = new Date(b.pubDate || 0).getTime() || 0;
+            return tb - ta;
+          });
+      }
+
+      function parseRssXml(xmlText) {
+        const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+        const nodes = Array.from(doc.querySelectorAll('item'));
+        return nodes.map((node, idx) => {
+          const rawTitle = node.querySelector('title')?.textContent || '無標題';
+          const parts = rawTitle.split(' - ');
+          const source = parts.length > 1 ? parts.pop().trim() : (node.querySelector('source')?.textContent || '即時新聞');
+          const cleanTitle = parts.join(' - ').trim() || rawTitle;
+          const link = node.querySelector('link')?.textContent || '#';
+          const pubDate = node.querySelector('pubDate')?.textContent || '';
+          const desc = node.querySelector('description')?.textContent || '';
+          return {
+            id: node.querySelector('guid')?.textContent || link || ('xml_' + idx + '_' + Date.now()),
+            title: cleanTitle,
+            source: source,
+            link: link,
+            pubDate: pubDate,
+            snippet: stripHtml(desc).slice(0, 110)
+          };
+        });
+      }
+
+      function fetchWithTimeout(url, timeoutMs) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+      }
+
+      async function fetchViaAllOrigins(rssUrl) {
+        const aoUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl);
+        const res = await fetchWithTimeout(aoUrl, 4500);
+        if (!res.ok) throw new Error('AO HTTP ' + res.status);
+        const text = await res.text();
+        const parsed = filterRecentAndSort(parseRssXml(text));
+        if (!parsed.length) throw new Error('AO empty');
+        return parsed;
+      }
+
+      async function fetchViaRss2Json(rssUrl) {
+        const apiUrl = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl);
+        const res = await fetchWithTimeout(apiUrl, 4500);
+        if (!res.ok) throw new Error('R2J HTTP ' + res.status);
+        const data = await res.json();
+        if (data.status !== 'ok' || !Array.isArray(data.items)) {
+          throw new Error(data.message || 'R2J invalid');
+        }
+        const parsed = filterRecentAndSort(data.items.map((item, idx) => {
+          const rawTitle = item.title || '無標題';
+          const parts = rawTitle.split(' - ');
+          const source = parts.length > 1 ? parts.pop().trim() : (item.author || '即時新聞');
+          const cleanTitle = parts.join(' - ').trim() || rawTitle;
+          return {
+            id: item.guid || item.link || ('item_' + idx + '_' + Date.now()),
+            title: cleanTitle,
+            source: source,
+            link: item.link || '#',
+            pubDate: item.pubDate || '',
+            snippet: stripHtml(item.description || '').slice(0, 110)
+          };
+        }));
+        if (!parsed.length) throw new Error('R2J empty');
+        return parsed;
+      }
+
+      async function fetchTopicItems(query) {
+        const rssUrl = buildRssUrl(query);
+        return Promise.any([fetchViaAllOrigins(rssUrl), fetchViaRss2Json(rssUrl)]);
+      }
+
+      function dedupeArticles(list) {
+        const seen = new Set();
+        return list.filter(item => {
+          const key = item.title || item.link;
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      }
+
+      function matchesCategoryStrict(cat, item) {
+        const text = (item.title + ' ' + item.snippet).toLowerCase();
+        const allow = CLASSIFY_RULES[cat] || [];
+        const deny = EXCLUDE_RULES[cat] || [];
+        if (deny.some(k => text.includes(k.toLowerCase()))) return false;
+        return allow.some(k => text.includes(k.toLowerCase()));
+      }
+
+      function autoClassifyFromPool(pool) {
+        const classified = {};
+        SPECIFIC_CATS.forEach(c => { classified[c] = []; });
+        pool.forEach(item => {
+          for (const cat of SPECIFIC_CATS) {
+            if (matchesCategoryStrict(cat, item)) {
+              classified[cat].push(item);
+            }
+          }
+        });
+        return classified;
+      }
+
+      function extractHighlightBadges(item) {
+        const text = (item.title + ' ' + item.snippet);
+        const badges = [];
+        const locMatch = text.match(/(台北|新北|雙北|宜蘭|花蓮|台中|台南|高雄|桃園|日本|九州|東京|大阪)/);
+        if (locMatch) badges.push({ icon: '📍', label: locMatch[1], cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' });
+        const dealMatch = text.match(/(買一送一|免費|半價|折價券|雙12|折扣|優惠)/);
+        if (dealMatch) badges.push({ icon: '🏷️', label: dealMatch[1], cls: 'bg-rose-50 text-rose-700 border-rose-200' });
+        const platMatch = text.match(/(Threads|Dcard|PTT|TikTok|IG|Instagram|Spotify|KKBOX|Steam|Switch|PS5|蝦皮|momo|PChome|酷澎)/i);
+        if (platMatch) badges.push({ icon: '⚡', label: platMatch[1], cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' });
+        return badges.slice(0, 3);
+      }
+
+      function renderSkeleton() {
+        const listEl = document.getElementById('news-list');
+        listEl.innerHTML = Array.from({ length: 4 }).map(() => `
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5 animate-pulse">
+            <div class="h-3 w-24 bg-slate-200 rounded"></div>
+            <div class="h-4 w-5/6 bg-slate-200 rounded"></div>
+            <div class="h-3 w-2/3 bg-slate-100 rounded"></div>
+          </div>
+        `).join('');
+      }
+
+      function updateHeaderStatus() {
+        const el = document.getElementById('last-updated');
+        if (state.cache && state.cache.updatedAt) {
+          const t = new Date(state.cache.updatedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+          el.textContent = '近半年最新 · 每日 ' + state.dailyTime + ' 更新 · ' + (state.cache.date || '') + ' ' + t;
+        } else {
+          el.textContent = '近半年最新 · 每日 ' + state.dailyTime + ' 自動更新';
+        }
+      }
+
+      async function fetchAllFourCategories(silentToast) {
+        const statusEl = document.getElementById('feed-status');
+        const refreshIcon = document.getElementById('refresh-icon');
+
+        state.loadingFeed = true;
+        refreshIcon.classList.add('animate-spin');
+        statusEl.classList.add('hidden');
+
+        if (!state.articles.length && !state.customQuery) {
+          state.articles = SEED_FALLBACK[state.activeTopicId] || [];
+          if (state.articles.length) renderArticles();
+          else renderSkeleton();
+        }
+
+        const topics = getAllTopics();
+        const activeTopic = topics.find(t => t.id === state.activeTopicId) || topics[0];
+        const otherTopics = topics.filter(t => t.id !== activeTopic.id);
+        let successCount = 0;
+        const collectedPool = [];
+
+        try {
+          const activeItems = await fetchTopicItems(activeTopic.query);
+          state.cache.byTopic[activeTopic.id] = activeItems;
+          collectedPool.push(...activeItems);
+          successCount++;
+          if (!state.customQuery) {
+            const filtered = SPECIFIC_CATS.includes(activeTopic.id)
+              ? activeItems.filter(item => matchesCategoryStrict(activeTopic.id, item))
+              : activeItems;
+            state.articles = filtered.length ? filtered : (SEED_FALLBACK[activeTopic.id] || activeItems);
+            renderArticles();
+          }
+        } catch (e) {}
+
+        const extraTasks = [
+          ...otherTopics.map(async (t) => ({ id: t.id, items: await fetchTopicItems(t.query) })),
+          fetchTopicItems(SOCIAL_SWEEP_QUERY).then(items => ({ id: '_social_sweep', items }))
+        ];
+        const results = await Promise.allSettled(extraTasks);
+
+        results.forEach(r => {
+          if (r.status === 'fulfilled') {
+            if (r.value.id !== '_social_sweep') {
+              state.cache.byTopic[r.value.id] = r.value.items;
+            }
+            collectedPool.push(...r.value.items);
+            successCount++;
+          }
+        });
+
+        const dedupedPool = dedupeArticles(collectedPool);
+        const autoClassified = autoClassifyFromPool(dedupedPool);
+
+        for (const cat of SPECIFIC_CATS) {
+          const direct = (state.cache.byTopic[cat] || []).filter(item => matchesCategoryStrict(cat, item));
+          const extra = autoClassified[cat] || [];
+          const merged = dedupeArticles([...direct, ...extra]);
+          state.cache.byTopic[cat] = merged.length ? merged : (SEED_FALLBACK[cat] || []);
+        }
+        state.cache.byTopic.all = dedupeArticles([...(state.cache.byTopic.all || []), ...dedupedPool]);
+
+        if (successCount > 0) {
+          state.cache.date = getTodayDateStr();
+          state.cache.updatedAt = Date.now();
+          safeSet(STORAGE_KEYS.FEED_CACHE, state.cache);
+          updateHeaderStatus();
+          if (!silentToast) showToast('已快速更新近半年全網最新資訊');
+        } else if (!state.articles.length) {
+          state.articles = SEED_FALLBACK[state.activeTopicId] || [];
+          renderArticles();
+        }
+
+        if (!state.customQuery) {
+          state.articles = state.cache.byTopic[state.activeTopicId] || SEED_FALLBACK[state.activeTopicId] || [];
+          renderArticles();
+        }
+
+        state.loadingFeed = false;
+        refreshIcon.classList.remove('animate-spin');
+      }
+
+      async function fetchNews() {
+        if (!state.customQuery) {
+          const cached = state.cache.byTopic?.[state.activeTopicId];
+          if (Array.isArray(cached) && cached.length && !shouldDailyAutoUpdate()) {
+            state.articles = cached;
+            renderArticles();
+            updateHeaderStatus();
+            return;
+          }
+          await fetchAllFourCategories(false);
+          return;
+        }
+
+        const statusEl = document.getElementById('feed-status');
+        const statusText = document.getElementById('feed-status-text');
+        const refreshIcon = document.getElementById('refresh-icon');
+        state.loadingFeed = true;
+        refreshIcon.classList.add('animate-spin');
+        statusEl.classList.add('hidden');
+        renderSkeleton();
+
+        try {
+          state.articles = await fetchTopicItems(state.customQuery);
+          renderArticles();
+        } catch (err) {
+          state.articles = [];
+          document.getElementById('news-list').innerHTML = '';
+          statusText.textContent = '搜尋失敗（' + err.message + '），請稍後重試。';
+          statusEl.classList.remove('hidden');
+        } finally {
+          state.loadingFeed = false;
+          refreshIcon.classList.remove('animate-spin');
+        }
+      }
+
+      function renderTopics() {
+        const bar = document.getElementById('topic-bar');
+        const topics = getAllTopics();
+        bar.innerHTML = topics.map(t => {
+          const active = !state.customQuery && state.activeTopicId === t.id;
+          return `<button type="button" data-topic-id="${escapeHtml(t.id)}"
+            class="topic-chip px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+              active
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+            }">${escapeHtml(t.label)}</button>`;
+        }).join('');
+      }
+
+      function renderSubFilters() {
+        const bar = document.getElementById('subfilter-bar');
+        bar.innerHTML = SUB_FILTERS.map(f => {
+          const active = state.activeSubFilter === f.id;
+          return `<button type="button" data-subfilter-id="${escapeHtml(f.id)}"
+            class="subfilter-chip px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition cursor-pointer ${
+              active
+                ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                : 'bg-slate-100/80 text-slate-600 border border-transparent hover:bg-slate-200/70'
+            }">${escapeHtml(f.label)}</button>`;
+        }).join('');
+      }
+
+      function isSaved(id) {
+        return state.saved.some(item => item.id === id);
+      }
+
+      function renderArticleCard(item) {
+        const saved = isSaved(item.id);
+        const badges = extractHighlightBadges(item);
+        return `
+          <article class="rounded-2xl bg-white border border-slate-200 p-4 hover:border-slate-300 transition shadow-2xs space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-semibold text-blue-600 truncate">${escapeHtml(item.source)}</span>
+                <span>·</span>
+                <span class="shrink-0">${escapeHtml(formatRelTime(item.pubDate))}</span>
+              </div>
+              <button type="button" data-save-id="${escapeHtml(item.id)}"
+                class="save-btn p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer ${saved ? 'text-amber-500' : 'text-slate-400'}"
+                title="${saved ? '取消收藏' : '加入收藏'}">
+                <i data-lucide="bookmark" class="w-4 h-4 ${saved ? 'fill-amber-400' : ''}"></i>
+              </button>
+            </div>
+            <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer"
+              class="block text-sm sm:text-base font-semibold text-slate-900 hover:text-blue-600 leading-snug">
+              ${escapeHtml(item.title)}
+            </a>
+            ${badges.length ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${badges.map(b => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${b.cls}">${b.icon} ${escapeHtml(b.label)}</span>`).join('')}
+              </div>
+            ` : ''}
+            ${item.snippet ? `<p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${escapeHtml(item.snippet)}</p>` : ''}
+          </article>
+        `;
+      }
+
+      function getFilteredArticles() {
+        if (state.activeSubFilter === 'all') return state.articles;
+        const sf = SUB_FILTERS.find(f => f.id === state.activeSubFilter);
+        if (!sf || !sf.terms.length) return state.articles;
+        return state.articles.filter(item => {
+          const text = (item.title + ' ' + item.snippet + ' ' + item.source).toLowerCase();
+          return sf.terms.some(t => text.includes(t.toLowerCase()));
+        });
+      }
+
+      function renderArticles() {
+        const listEl = document.getElementById('news-list');
+        const visible = getFilteredArticles();
+        if (!visible.length) {
+          listEl.innerHTML = `
+            <div class="rounded-2xl bg-white border border-slate-200 p-8 text-center text-sm text-slate-500">
+              此條件暫無符合項目，可點「全部地區/平台」或換個分類看看。
+            </div>
+          `;
+          return;
+        }
+        listEl.innerHTML = visible.map(renderArticleCard).join('');
+        lucide.createIcons();
+      }
+
+      function renderSaved() {
+        document.getElementById('saved-count').textContent = state.saved.length;
+        const listEl = document.getElementById('saved-list');
+        if (!state.saved.length) {
+          listEl.innerHTML = `
+            <div class="rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-2">
+              <p class="text-sm font-medium text-slate-700">目前還沒有收藏任何消息</p>
+              <p class="text-xs text-slate-400">在「最新消息」點擊書籤圖示，即可將重要資訊存在這裡。</p>
+            </div>
+          `;
+          return;
+        }
+        listEl.innerHTML = state.saved.map(renderArticleCard).join('');
+        lucide.createIcons();
+      }
+
+      function toggleSave(id) {
+        const existingIdx = state.saved.findIndex(x => x.id === id);
+        if (existingIdx >= 0) {
+          state.saved.splice(existingIdx, 1);
+          showToast('已移除收藏');
+        } else {
+          const found = state.articles.find(x => x.id === id);
+          if (found) {
+            state.saved.unshift(found);
+            showToast('已加入收藏');
+          }
+        }
+        safeSet(STORAGE_KEYS.SAVED, state.saved);
+        renderArticles();
+        renderSaved();
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isTarget = btn.dataset.tab === tab;
+          btn.classList.toggle('border-blue-600', isTarget);
+          btn.classList.toggle('text-blue-600', isTarget);
+          btn.classList.toggle('font-semibold', isTarget);
+          btn.classList.toggle('border-transparent', !isTarget);
+          btn.classList.toggle('text-slate-500', !isTarget);
+          btn.classList.toggle('font-medium', !isTarget);
+        });
+        document.getElementById('panel-feed').classList.toggle('hidden', tab !== 'feed');
+        document.getElementById('panel-ask').classList.toggle('hidden', tab !== 'ask');
+        document.getElementById('panel-saved').classList.toggle('hidden', tab !== 'saved');
+      }
+
+      function updateAiKeyBanner() {
+        const banner = document.getElementById('ai-key-banner');
+        banner.classList.toggle('hidden', Boolean(state.apiKey));
+      }
+
+      function extractSearchKeywords(q) {
+        const cleaned = q
+          .replace(/請搜尋|近半年|（.*?）|\(.*?\)|直接整理成|不用跳出去查|的一站式懶人包|請寫出|請條列|並附來源|連結/g, ' ')
+          .replace(/[0-9]+\.|【|】|：|。|？|！|、|「|」/g, ' ')
+          .trim();
+        const tokens = cleaned.split(/\s+/).filter(w => w.length >= 2).slice(0, 4);
+        return tokens.length ? tokens.join(' OR ') : '台灣 最新消息';
+      }
+
+      async function fallbackWebDigest(question, reason) {
+        const answerBody = document.getElementById('ask-answer-body');
+        const sourcesBox = document.getElementById('ask-sources');
+        const sourcesList = document.getElementById('ask-sources-list');
+
+        answerBody.textContent = (reason ? '（AI 額度已達上限，已自動切換為全網即時搜尋模式）\n\n' : '') + '正在搜尋全網最新相關資料...';
+        try {
+          const kw = extractSearchKeywords(question);
+          const items = await fetchTopicItems(kw);
+          const top = items.slice(0, 6);
+          if (!top.length) throw new Error('查無即時結果');
+
+          answerBody.textContent =
+            (reason ? '⚠️ 偵測到 Gemini API 額度受限，已自動為你切換「全網即時搜尋」整理：\n\n' : '') +
+            top.map((it, i) => `${i + 1}. 【${it.source}】${it.title}${it.snippet ? '\n   ' + it.snippet : ''}`).join('\n\n');
+
+          sourcesList.innerHTML = top.map(it => `
+            <a href="${escapeHtml(it.link)}" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-[11px] text-slate-700 hover:text-blue-700 transition">
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+              <span class="truncate max-w-[180px]">${escapeHtml(it.title)}</span>
+            </a>
+          `).join('');
+          sourcesBox.classList.remove('hidden');
+          lucide.createIcons();
+        } catch (e) {
+          answerBody.textContent = '目前 Gemini API 額度已滿（' + (reason || e.message) + '），請稍後再試或改用「最新消息」分頁搜尋。';
+        }
+      }
+
+      async function askGemini(question) {
+        const btn = document.getElementById('btn-ask-submit');
+        const resultBox = document.getElementById('ask-result');
+        const answerBody = document.getElementById('ask-answer-body');
+        const sourcesBox = document.getElementById('ask-sources');
+        const sourcesList = document.getElementById('ask-sources-list');
+
+        btn.disabled = true;
+        resultBox.classList.remove('hidden');
+        sourcesBox.classList.add('hidden');
+        sourcesList.innerHTML = '';
+
+        if (!state.apiKey) {
+          await fallbackWebDigest(question, '');
+          btn.disabled = false;
+          return;
+        }
+
+        answerBody.textContent = '正在透過 Google 搜尋全網與社群最新資訊並整理中...';
+        const promptText = '請搜尋全網與各大社群平台（Threads、Instagram、TikTok、Dcard、PTT、Facebook、YouTube、X）近半年最新動態，以繁體中文簡潔、條理分明地回答以下查詢（附上重點、平台出處與日期）：\n' + question;
+        const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+        let lastErr = '';
+
+        for (const model of modelsToTry) {
+          const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(state.apiKey);
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: promptText }] }],
+                tools: [{ google_search: {} }]
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              lastErr = data.error?.message || ('HTTP ' + res.status);
+              continue;
+            }
+            const candidate = data.candidates?.[0];
+            const text = candidate?.content?.parts?.map(p => p.text).join('') || '未取得回應內容。';
+            answerBody.textContent = text;
+
+            const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+            const webSources = chunks.filter(c => c.web && c.web.uri);
+            if (webSources.length) {
+              sourcesList.innerHTML = webSources.slice(0, 6).map(c => `
+                <a href="${escapeHtml(c.web.uri)}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-[11px] text-slate-700 hover:text-blue-700 transition">
+                  <i data-lucide="external-link" class="w-3 h-3"></i>
+                  <span class="truncate max-w-[180px]">${escapeHtml(c.web.title || c.web.uri)}</span>
+                </a>
+              `).join('');
+              sourcesBox.classList.remove('hidden');
+              lucide.createIcons();
+            }
+            btn.disabled = false;
+            return;
+          } catch (err) {
+            lastErr = err.message;
+          }
+        }
+
+        // Free-tier fallback: fetch live web items via RSS, then summarize with Gemini WITHOUT google_search tool
+        try {
+          const kw = extractSearchKeywords(question);
+          const liveItems = await fetchTopicItems(kw).catch(() => []);
+          const topItems = liveItems.slice(0, 8);
+          const contextText = topItems.length
+            ? topItems.map((it, i) => `[${i + 1}] ${it.title}（${it.source}）${it.snippet ? '：' + it.snippet : ''}`).join('\n')
+            : '（目前無額外即時新聞片段，請依你的知識回答並提醒使用者查證最新時效）';
+
+          for (const model of modelsToTry) {
+            const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(state.apiKey);
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: `請根據以下剛抓取的最新網路資訊，以繁體中文簡潔條理回答使用者問題：「${question}」\n\n最新網路資料：\n${contextText}` }] }]
+              })
+            });
+            const data = await res.json();
+            if (res.ok) {
+              const text = data.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '未取得回應內容。';
+              answerBody.textContent = text;
+              if (topItems.length) {
+                sourcesList.innerHTML = topItems.slice(0, 6).map(it => `
+                  <a href="${escapeHtml(it.link)}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-[11px] text-slate-700 hover:text-blue-700 transition">
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                    <span class="truncate max-w-[180px]">${escapeHtml(it.title)}</span>
+                  </a>
+                `).join('');
+                sourcesBox.classList.remove('hidden');
+                lucide.createIcons();
+              }
+              btn.disabled = false;
+              return;
+            }
+          }
+        } catch (e2) {}
+
+        await fallbackWebDigest(question, lastErr);
+        btn.disabled = false;
+      }
+
+      function renderCustomTopicsInModal() {
+        const wrap = document.getElementById('custom-topics-list');
+        wrap.innerHTML = state.customTopics.map(t => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-xs text-slate-700">
+            ${escapeHtml(t.label)}
+            <button type="button" data-del-topic="${escapeHtml(t.id)}" class="text-slate-400 hover:text-red-600 cursor-pointer">&times;</button>
+          </span>
+        `).join('');
+      }
+
+      async function testGeminiApiKey() {
+        const input = document.getElementById('setting-api-key');
+        const btn = document.getElementById('btn-test-api-key');
+        const statusEl = document.getElementById('api-key-test-status');
+        const key = input.value.trim();
+
+        statusEl.classList.remove('hidden', 'text-emerald-600', 'text-red-600', 'text-amber-600', 'text-slate-500');
+        if (!key) {
+          statusEl.classList.add('text-red-600');
+          statusEl.textContent = '❌ 請先貼上 Gemini API Key 再測試。';
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = '測試中...';
+        statusEl.classList.add('text-slate-500');
+        statusEl.textContent = '正在測試金鑰連線與可用額度...';
+
+        const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+        let connectedModel = '';
+        let lastErr = '';
+
+        for (const model of modelsToTry) {
+          const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key);
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: 'hi' }] }],
+                generationConfig: { maxOutputTokens: 8 }
+              })
+            });
+            const data = await res.json();
+            if (res.ok) {
+              connectedModel = model;
+              break;
+            }
+            lastErr = data.error?.message || ('HTTP ' + res.status);
+          } catch (err) {
+            lastErr = err.message;
+          }
+        }
+
+        if (!connectedModel) {
+          statusEl.classList.remove('text-slate-500');
+          statusEl.classList.add('text-red-600');
+          let hint = lastErr || '無法連線';
+          if (/API key not valid|API_KEY_INVALID/i.test(hint)) {
+            hint = 'API Key 無效，請確認是否複製完整。';
+          } else if (/quota|RESOURCE_EXHAUSTED/i.test(hint)) {
+            hint = '此帳號目前的免費額度已達上限或尚未開放（' + hint + '）。';
+          }
+          statusEl.textContent = '❌ 連線失敗：' + hint;
+          btn.disabled = false;
+          btn.textContent = '測試連線';
+          return;
+        }
+
+        // Also check whether built-in google_search grounding is available on this key
+        let searchSupported = false;
+        try {
+          const searchEndpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + connectedModel + ':generateContent?key=' + encodeURIComponent(key);
+          const sRes = await fetch(searchEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: '今天台灣天氣' }] }],
+              tools: [{ google_search: {} }],
+              generationConfig: { maxOutputTokens: 16 }
+            })
+          });
+          if (sRes.ok) searchSupported = true;
+        } catch (e) {}
+
+        statusEl.classList.remove('text-slate-500');
+        statusEl.classList.add('text-emerald-600');
+        if (searchSupported) {
+          statusEl.textContent = '✅ 金鑰連線成功！可用完整版（含 Google 搜尋聯網，模型：' + connectedModel + '）。';
+        } else {
+          statusEl.textContent = '✅ 金鑰已連上（模型：' + connectedModel + ' 標準免費額度可用；查詢時會自動先抓最新網頁再由 AI 整理）。';
+        }
+        btn.disabled = false;
+        btn.textContent = '測試連線';
+      }
+
+      function openSettings() {
+        document.getElementById('setting-api-key').value = state.apiKey;
+        const statusEl = document.getElementById('api-key-test-status');
+        statusEl.classList.add('hidden');
+        statusEl.textContent = '';
+        document.getElementById('setting-refresh').value = String(state.refreshMin);
+        document.getElementById('setting-daily-time').value = state.dailyTime || '08:00';
+        document.getElementById('setting-last-date-info').textContent =
+          '上次更新日期：' + (state.cache?.date ? state.cache.date : '尚未紀錄');
+        renderCustomTopicsInModal();
+        document.getElementById('settings-modal').classList.remove('hidden');
+      }
+
+      function closeSettings() {
+        document.getElementById('settings-modal').classList.add('hidden');
+      }
+
+      function setupAutoRefresh() {
+        clearInterval(state.refreshTimer);
+        if (state.refreshMin > 0) {
+          state.refreshTimer = setInterval(() => fetchAllFourCategories(true), state.refreshMin * 60 * 1000);
+        }
+        clearInterval(state.dailyCheckTimer);
+        state.dailyCheckTimer = setInterval(() => {
+          if (!state.loadingFeed && shouldDailyAutoUpdate()) {
+            fetchAllFourCategories(true);
+          }
+        }, 60 * 1000);
+      }
+
+      function init() {
+        state.apiKey = safeGet(STORAGE_KEYS.API_KEY, '');
+        state.refreshMin = Number(safeGet(STORAGE_KEYS.REFRESH, 0)) || 0;
+        state.dailyTime = safeGet(STORAGE_KEYS.DAILY_TIME, '08:00') || '08:00';
+        state.cache = safeGet(STORAGE_KEYS.FEED_CACHE, { date: '', updatedAt: 0, byTopic: {} });
+        if (!state.cache || typeof state.cache !== 'object') state.cache = { date: '', updatedAt: 0, byTopic: {} };
+        if (!state.cache.byTopic) state.cache.byTopic = {};
+        state.customTopics = safeGet(STORAGE_KEYS.CUSTOM_TOPICS, []);
+        state.saved = safeGet(STORAGE_KEYS.SAVED, []);
+
+        renderTopics();
+        renderSubFilters();
+        renderSaved();
+        updateAiKeyBanner();
+        updateHeaderStatus();
+        setupAutoRefresh();
+        lucide.createIcons();
+
+        if (shouldDailyAutoUpdate()) {
+          fetchAllFourCategories(true);
+        } else {
+          state.articles = state.cache.byTopic[state.activeTopicId] || [];
+          if (state.articles.length) {
+            renderArticles();
+          } else {
+            fetchAllFourCategories(true);
+          }
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('btn-refresh').addEventListener('click', () => {
+          if (state.customQuery) {
+            fetchNews();
+          } else {
+            fetchAllFourCategories(false);
+          }
+        });
+        document.getElementById('btn-retry-feed').addEventListener('click', () => fetchAllFourCategories(false));
+
+        document.getElementById('topic-bar').addEventListener('click', (e) => {
+          const chip = e.target.closest('.topic-chip');
+          if (!chip) return;
+          state.activeTopicId = chip.dataset.topicId;
+          state.customQuery = '';
+          document.getElementById('search-input').value = '';
+          renderTopics();
+          fetchNews();
+        });
+
+        document.getElementById('subfilter-bar').addEventListener('click', (e) => {
+          const chip = e.target.closest('.subfilter-chip');
+          if (!chip) return;
+          state.activeSubFilter = chip.dataset.subfilterId;
+          renderSubFilters();
+          renderArticles();
+        });
+
+        document.getElementById('search-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.customQuery = document.getElementById('search-input').value.trim();
+          renderTopics();
+          fetchNews();
+        });
+
+        document.getElementById('news-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('.save-btn');
+          if (btn) toggleSave(btn.dataset.saveId);
+        });
+        document.getElementById('saved-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('.save-btn');
+          if (btn) toggleSave(btn.dataset.saveId);
+        });
+
+        document.getElementById('ask-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const q = document.getElementById('ask-input').value.trim();
+          if (q) askGemini(q);
+        });
+
+        document.querySelectorAll('.quick-ask-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('ask-input').value = btn.dataset.q;
+            askGemini(btn.dataset.q);
+          });
+        });
+
+        document.getElementById('btn-copy-answer').addEventListener('click', () => {
+          const text = document.getElementById('ask-answer-body').textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast('已複製內容')).catch(() => {});
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast('已複製內容'); } catch (e) {}
+            document.body.removeChild(ta);
+          }
+        });
+
+        document.getElementById('btn-settings').addEventListener('click', openSettings);
+        document.getElementById('btn-open-key-modal').addEventListener('click', openSettings);
+        document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+        document.getElementById('btn-test-api-key').addEventListener('click', testGeminiApiKey);
+
+        document.getElementById('btn-add-topic').addEventListener('click', () => {
+          const input = document.getElementById('setting-new-topic');
+          const label = input.value.trim();
+          if (!label) return;
+          state.customTopics.push({ id: 'c_' + Date.now(), label, query: label });
+          safeSet(STORAGE_KEYS.CUSTOM_TOPICS, state.customTopics);
+          input.value = '';
+          renderCustomTopicsInModal();
+          renderTopics();
+          showToast('已新增主題「' + label + '」');
+        });
+
+        document.getElementById('custom-topics-list').addEventListener('click', (e) => {
+          const id = e.target.dataset.delTopic;
+          if (!id) return;
+          state.customTopics = state.customTopics.filter(t => t.id !== id);
+          if (state.activeTopicId === id) state.activeTopicId = 'memes';
+          safeSet(STORAGE_KEYS.CUSTOM_TOPICS, state.customTopics);
+          renderCustomTopicsInModal();
+          renderTopics();
+        });
+
+        document.getElementById('btn-save-settings').addEventListener('click', () => {
+          state.apiKey = document.getElementById('setting-api-key').value.trim();
+          state.refreshMin = Number(document.getElementById('setting-refresh').value) || 0;
+          state.dailyTime = document.getElementById('setting-daily-time').value || '08:00';
+          safeSet(STORAGE_KEYS.API_KEY, state.apiKey);
+          safeSet(STORAGE_KEYS.REFRESH, state.refreshMin);
+          safeSet(STORAGE_KEYS.DAILY_TIME, state.dailyTime);
+          updateAiKeyBanner();
+          updateHeaderStatus();
+          setupAutoRefresh();
+          closeSettings();
+          showToast('設定已儲存');
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
